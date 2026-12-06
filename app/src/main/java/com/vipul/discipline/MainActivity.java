@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         Util.ensureChannels(this);
         Reminders.scheduleAll(this);
+        NightLock.schedule(this);
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF0D1117);
@@ -280,5 +281,36 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void stopAlarm() { GuardService.silence(MainActivity.this); }
+
+        @JavascriptInterface
+        public void activateLock() {
+            main.post(() -> {
+                try {
+                    Intent i = new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                            .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, NightLock.admin(MainActivity.this))
+                            .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                                    "ARG uses this only to switch your screen off and lock the phone at night.");
+                    startActivity(i);
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void setNightLock(boolean on, int startMin, int endMin) {
+            Util.prefs(MainActivity.this).edit().putBoolean("lockOn", on)
+                    .putInt("lockStart", Math.max(0, Math.min(1439, startMin)))
+                    .putInt("lockEnd", Math.max(0, Math.min(1439, endMin))).apply();
+            NightLock.schedule(MainActivity.this);
+            main.post(MainActivity.this::pushStatus);
+        }
+
+        @JavascriptInterface
+        public void testLock() { main.post(() -> NightLock.show(MainActivity.this, true)); }
+
+        @JavascriptInterface
+        public void setShorts(boolean on) {
+            Util.prefs(MainActivity.this).edit().putBoolean("shortsOn", on).apply();
+            main.post(MainActivity.this::pushStatus);
+        }
     }
 }

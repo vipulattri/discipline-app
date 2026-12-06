@@ -33,8 +33,8 @@ final class Util {
     static final String PG_NAME = "CD Homes PG";
 
     /** Morning tasks checked when you leave, with their start time in minutes after midnight. */
-    static final String[] DEFAULT_NAMES = {"Face wash", "Ice roller", "Gua sha", "Apply serum", "Sunscreen", "Lip cream", "Lookmaxxing exercises"};
-    static final int[] DEFAULT_TIMES = {470, 475, 480, 485, 488, 490, 492};
+    static final String[] DEFAULT_NAMES = {"Almonds", "Face wash", "Ice roller", "Gua sha", "Apply serum", "Sunscreen", "Lip cream", "Lookmaxxing exercises"};
+    static final int[] DEFAULT_TIMES = {400, 470, 475, 480, 485, 488, 490, 492};
 
     private Util() {}
 
@@ -122,6 +122,12 @@ final class Util {
             o.put("lastDist", (double) prefs(c).getFloat("lastDist", -1f));
             o.put("blocker", BlockerService.isEnabled(c));
             o.put("blocked", prefs(c).getInt("blockedCount", 0));
+            o.put("admin", NightLock.adminActive(c));
+            o.put("lockOn", NightLock.on(c));
+            o.put("lockStart", NightLock.start(c));
+            o.put("lockEnd", NightLock.end(c));
+            o.put("shortsOn", prefs(c).getBoolean("shortsOn", true));
+            o.put("shorts", prefs(c).getInt("shortsCount", 0));
         } catch (Exception ignored) {}
         return o;
     }

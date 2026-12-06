@@ -9,6 +9,7 @@ import android.content.Intent;
 public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
+        if (intent.getBooleanExtra("lock", false)) { NightLock.fire(c); return; }
         int i = intent.getIntExtra("i", -1);
         if (i < 0 || i >= Reminders.TIMES.length) return;
         if (i == Reminders.WEIGH && !Util.weighDue(c)) { Reminders.schedule(c, i); return; }

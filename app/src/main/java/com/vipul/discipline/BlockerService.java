@@ -3,8 +3,11 @@ package com.vipul.discipline;
 import android.accessibilityservice.AccessibilityService;
 import android.app.ActivityManager;
 import android.os.Bundle;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -58,6 +61,61 @@ public class BlockerService extends AccessibilityService {
             "com.duckduckgo.mobile.android:id/omnibarTextInput",
             "com.google.android.googlequicksearchbox:id/googleapp_search_box",
     };
+
+    /** Opened instead of YouTube Shorts. */
+    static final String SHORTS_VIDEO = "https://www.youtube.com/watch?v=PU4ABxOZtu0";
+    static final String YT = "com.google.android.youtube";
+    static final String[] SHORTS_IDS = {
+            YT + ":id/reel_recycler",
+            YT + ":id/reel_player_page_container",
+            YT + ":id/reel_watch_player",
+            YT + ":id/shorts_container",
+    };
+
+    static BlockerService instance;
+    private long lastShorts = 0;
+
+    private final BroadcastReceiver screenRx = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            if (NightLock.shouldLock(c)) NightLock.show(c, false);
+        }
+    };
+
+    @Override
+    protected void onServiceConnected() {
+        super.onServiceConnected();
+        instance = this;
+        IntentFilter f = new IntentFilter();
+        f.addAction(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_USER_PRESENT);
+        try { registerReceiver(screenRx, f); } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onDestroy() {
+        instance = null;
+        try { unregisterReceiver(screenRx); } catch (Exception ignored) {}
+        super.onDestroy();
+    }
+
+    private void openShortsVideo(boolean inYoutube) {
+        long now = System.currentTimeMillis();
+        if (now - lastShorts < 4000) return;
+        lastShorts = now;
+        int n = Util.prefs(this).getInt("shortsCount", 0) + 1;
+        Util.prefs(this).edit().putInt("shortsCount", n).apply();
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(SHORTS_VIDEO)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (inYoutube) i.setPackage(YT);
+            startActivity(i);
+        } catch (Exception e) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SHORTS_VIDEO)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
+        }
+        handler.postDelayed(() -> {
+            try { Toast.makeText(this, "▶️ No Shorts. Watch this instead.", Toast.LENGTH_SHORT).show(); } catch (Exception ignored) {}
+        }, 400);
+    }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long lastBlock = 0;
@@ -113,6 +171,13 @@ public class BlockerService extends AccessibilityService {
         if (e == null || e.getPackageName() == null) return;
         String pkg = e.getPackageName().toString();
         if (pkg.equals(getPackageName()) || pkg.equals("com.android.systemui")) return;
+        // Night lock: any app opened during the lock hours locks the phone again.
+        if (NightLock.shouldLock(this) && !pkg.equals("com.android.dialer") && !pkg.contains("telecom")
+                && !pkg.contains("incallui") && !pkg.contains("deskclock")) {
+            long t = System.currentTimeMillis();
+            if (t - lastNightKick > 15000) { lastNightKick = t; NightLock.show(this, false); }
+            return;
+        }
         if (!Util.prefs(this).getBoolean("blockerOn", true)) return;
 
         // Nightly focus lock: block Instagram (and similar) between 7:30 and 10:00 PM.
@@ -141,6 +206,16 @@ public class BlockerService extends AccessibilityService {
         AccessibilityNodeInfo root;
         try { root = getRootInActiveWindow(); } catch (Exception ex) { return; }
         if (root == null) return;
+        boolean shortsOn = Util.prefs(this).getBoolean("shortsOn", true);
+        // YouTube Shorts in the YouTube app -> play the chosen video instead
+        if (shortsOn && pkg.equals(YT)) {
+            try {
+                for (String id : SHORTS_IDS) {
+                    List<AccessibilityNodeInfo> nodes = root.findAccessibilityNodeInfosByViewId(id);
+                    if (nodes != null && !nodes.isEmpty()) { openShortsVideo(true); return; }
+                }
+            } catch (Exception ignored) {}
+        }
         try {
             for (String id : URL_BAR_IDS) {
                 if (!id.startsWith(pkg + ":")) continue;
@@ -148,6 +223,10 @@ public class BlockerService extends AccessibilityService {
                 if (nodes == null) continue;
                 for (AccessibilityNodeInfo n : nodes) {
                     if (n != null && matches(n.getText())) { block(pkg, n); return; }
+                    if (shortsOn && n != null && n.getText() != null
+                            && n.getText().toString().toLowerCase(Locale.ROOT).contains("youtube.com/shorts")) {
+                        openShortsVideo(false); return;
+                    }
                 }
             }
         } catch (Exception ignored) {}
@@ -193,6 +272,7 @@ public class BlockerService extends AccessibilityService {
     }
 
     private long lastFocusKick = 0;
+    private long lastNightKick = 0;
 
     private boolean isFocusApp(String pkg) {
         for (String p : FOCUS_APPS) if (p.equals(pkg)) return true;
