@@ -253,6 +253,7 @@ select{font:inherit;color:var(--txt);background:var(--card2);border:1px solid va
       <div class="card"><div class="mut small">Total resets</div><div style="font-size:26px;font-weight:800" id="sResets">0</div></div>
     </div>
     <div class="card" id="blockCard"></div>
+    <div class="card" id="lockCard" style="display:none"></div>
     <div class="card"><h2>🏅 Milestones</h2><div class="miles" id="miles"></div></div>
     <div class="card">
       <h2>When an urge hits</h2>
@@ -318,7 +319,8 @@ select{font:inherit;color:var(--txt);background:var(--card2);border:1px solid va
 /* ---------- definitions ---------- */
 const TASKS = [
   {id:'walk',    g:'morning', icon:'🚶', name:'Morning walk',         min:30, time:'06:00', must:true, outside:true},
-  {id:'shampoo', g:'morning', icon:'🧼', name:'Shampoo (Wednesday)',  min:10, time:'06:30', must:true, days:[3]},
+  {id:'shampoo', g:'morning', icon:'🧼', name:'Shampoo (Mon, Wed, Fri)', min:10, time:'06:30', must:true, days:[1,3,5]},
+  {id:'almond',  g:'morning', icon:'🌰', name:'5 soaked almonds',     min:1,  time:'06:40', must:true},
   {id:'gym',     g:'morning', icon:'🏋️', name:'Gym',                  min:65, time:'06:45', must:true, days:[1,2,3,4,5,6], open:'gym', outside:true},
   {id:'facewash',g:'morning', icon:'💧', name:'Face wash',            min:2,  time:'07:50', must:true},
   {id:'ice',     g:'morning', icon:'🧊', name:'Ice roller',           min:5,  time:'07:55', must:true},
@@ -342,14 +344,13 @@ const TASKS = [
   {id:'snack',   g:'diet',    icon:'🫘', name:'Soya chunks / sprouts / chana', min:5, time:'17:00'},
   {id:'water',   g:'diet',    icon:'🚰', name:'Drink 3–4 L water',            min:1, time:''},
   {id:'chia',    g:'diet',    icon:'🫗', name:'Chia seeds in water (morning)',   min:1, time:'06:05', must:true},
-  {id:'almond',  g:'diet',    icon:'🌰', name:'5 almonds before gym',           min:1, time:'06:40', days:[1,2,3,4,5,6], must:true},
   {id:'sunflower',g:'diet',   icon:'🌻', name:'Sunflower seeds (afternoon)',    min:1, time:'16:00'},
   {id:'pumpkin', g:'diet',    icon:'🎃', name:'Pumpkin seeds (20 min before sleep)', min:1, time:'23:10', must:true},
   {id:'english', g:'evening', icon:'🗣️', name:'English speaking session with Claude', min:60, time:'21:00', end:'22:00', days:[0,6]},
 ];
 const REMINDERS = [
   {t:'06:00', msg:'Good morning! Start your routine: walk → gym → face wash → ice roller → gua sha → serum → sunscreen → lip cream → lookmaxxing.'},
-  {t:'06:00', msg:'It\'s Wednesday — shampoo day. Wash your hair after the walk.', days:[3]},
+  {t:'06:00', msg:'🧼 Shampoo day (Mon, Wed, Fri). Wash your hair after the walk.', days:[1,3,5]},
   {t:'09:00', msg:'🧴 Time to reapply sunscreen.'},
   {t:'12:00', msg:'🧴 Time to reapply sunscreen.'},
   {t:'15:00', msg:'🧴 Time to reapply sunscreen.'},
@@ -361,7 +362,7 @@ const REMINDERS = [
   {t:'21:00', msg:'🍽️ Dinner break (9:00–9:30 PM).'},
   {t:'21:30', msg:'💻 Freelancing work starts now (9:30–11:00 PM). Start the timer.'},
   {t:'06:05', msg:'🫗 Drink your soaked chia-seed water now — fibre and hydration to start the day.'},
-  {t:'06:40', msg:'🌰 Eat 5 almonds before gym for steady energy.', days:[1,2,3,4,5,6]},
+  {t:'06:40', msg:'🌰 Eat your 5 soaked almonds now — compulsory.'},
   {t:'16:00', msg:'🌻 Afternoon sunflower seeds — healthy fats and a protein nudge.'},
   {t:'23:10', msg:'🎃 Pumpkin seeds now — 20 minutes before sleep (magnesium + zinc help you rest).'},
   {t:'21:00', msg:'🗣️ English speaking session with Claude now (9–10 PM). Open Claude and speak out loud.', days:[0,6]},
@@ -485,7 +486,7 @@ function renderToday(){
   $('#nSun').textContent = nextSun ? (hm(nextSun.time)<=mins ? 'Now!' : fmt12(nextSun.time)) : 'All done ✓';
   const h=now.getHours();
   $('#hello').textContent = h<12?'Good morning':h<17?'Good afternoon':'Good evening';
-  $('#dateline').textContent = now.toLocaleDateString([], {weekday:'long', day:'numeric', month:'long'}) + (now.getDay()===3?' · 🧼 Shampoo day':'');
+  $('#dateline').textContent = now.toLocaleDateString([], {weekday:'long', day:'numeric', month:'long'}) + ([1,3,5].includes(now.getDay())?' · 🧼 Shampoo day':'');
 }
 
 /* ---------- today's gym (morning) ---------- */
@@ -1059,7 +1060,7 @@ function renderPG(st){
   let info;
   if(!st.loc) info='Allow location so the alarm can ring when you leave your PG.';
   else info=`Fixed to <b style="color:var(--txt)">CD Homes PG</b>, Sector 48, Gurugram. If you go more than ${st.radius} m away with a morning task pending, the alarm rings.`+(st.lastDist>=0?` You're about ${Math.round(st.lastDist)} m from it now.`:'');
-  info+=`<br>Checked: face wash, ice roller, gua sha, serum, sunscreen, lip cream, lookmaxxing${new Date().getDay()===3?', shampoo':''} — each one once its time has come. Walk and gym don't count since you do them outside.`;
+  info+=`<br>Checked: almonds, face wash, ice roller, gua sha, serum, sunscreen, lip cream, lookmaxxing${[1,3,5].includes(new Date().getDay())?', shampoo':''} — each one once its time has come. Walk and gym don't count since you do them outside.`;
   c.innerHTML=`<div class="row between"><h2 style="margin:0">📍 CD Homes PG</h2><span class="chip ${st.watching?'on':''}">${st.watching?'● Watching':'○ Off'}</span></div>
     <div class="small mut" style="margin:8px 0 10px;line-height:1.5">${info}${st.loc&&!st.bg?'<br><span style="color:var(--warn)">Tip: allow location “all the time” so it keeps working when the app is closed.</span>':''}${!st.notif?'<br><span style="color:var(--warn)">Notifications are off — turn them on so you see the alarm.</span>':''}</div>
     <div class="row" style="flex-wrap:wrap">
@@ -1068,7 +1069,7 @@ function renderPG(st){
       ${st.watching?'<button class="btn" data-n="test">Test alarm</button>':''}
     </div>`;
 }
-window.onNativeStatus = s => { renderPG(s); renderBlocker(s); };
+window.onNativeStatus = s => { renderPG(s); renderBlocker(s); renderLock(s); };
 window.onNativeHome = s => { toast(s.ok ? '📍 PG location saved' : (s.msg||'Could not get location')); renderPG(); };
 document.addEventListener('click', e=>{
   const b=e.target.closest('[data-n]'); if(!b||!NATIVE) return;
@@ -1148,6 +1149,39 @@ document.addEventListener('visibilitychange',()=>{ // reopening the app later in
   else window._hiddenAt=Date.now();
 });
 
+/* ---------- night lock ---------- */
+const mm2t = m => pad(Math.floor(m/60))+':'+pad(m%60);
+function renderLock(st){
+  const c=$('#lockCard'); if(!c||!NATIVE) return;
+  if(!st){ try{ st=JSON.parse(Native.getStatus()); }catch(e){ return; } }
+  if(st.lockStart===undefined) return;
+  c.style.display='block';
+  const ready = st.admin && st.lockOn;
+  c.innerHTML=`<div class="row between"><h2 style="margin:0">🌙 Night lock</h2><span class="chip ${ready?'on':''}">${ready?'● ON':'○ OFF'}</span></div>
+    <div class="small mut" style="margin:8px 0 10px;line-height:1.5">At bedtime ARG shows your message, then switches the screen off and locks the phone. Until morning, every time you wake the phone it shows the message and locks again. Alarms and the emergency-call button still work.${st.admin?'':'<br><span style="color:var(--warn)">Step 1: tap <b>Activate night lock</b> and allow it (one time).</span>'}</div>
+    ${st.admin?'':'<button class="btn pri block" data-lk="admin">Activate night lock</button>'}
+    <div class="row" style="margin-top:10px;gap:8px;align-items:center"><span class="small mut">From</span><input type="time" id="lkS" value="${mm2t(st.lockStart)}"><span class="small mut">to</span><input type="time" id="lkE" value="${mm2t(st.lockEnd)}"></div>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap">
+      <button class="btn" data-lk="save">Save times</button>
+      <button class="btn" data-lk="toggle">${st.lockOn?'Turn off':'Turn on'}</button>
+      ${st.admin?'<button class="btn" data-lk="test">Test now</button>':''}
+    </div>`;
+}
+document.addEventListener('click', e=>{
+  const b=e.target.closest('[data-lk]'); if(!b||!NATIVE) return;
+  let st={}; try{ st=JSON.parse(Native.getStatus()); }catch(_){}
+  const a=b.dataset.lk;
+  if(a==='admin') Native.activateLock();
+  if(a==='test') Native.testLock();
+  if(a==='save' || a==='toggle'){
+    const s=$('#lkS').value, en=$('#lkE').value; if(!s||!en){ toast('Pick both times'); return; }
+    const on = a==='toggle' ? !st.lockOn : st.lockOn;
+    Native.setNightLock(on, hm(s), hm(en));
+    toast(a==='save' ? `🌙 Night lock ${fmt12(s)} – ${fmt12(en)}` : (on?'🌙 Night lock on':'Night lock off'));
+  }
+  if(a==='shorts'){ Native.setShorts(!st.shortsOn); toast(st.shortsOn?'Shorts redirect off':'▶️ Shorts redirect on'); }
+});
+
 /* ---------- porn blocker ---------- */
 let lastStreakSent='', lastWordsSent='';
 function syncBlocker(){
@@ -1171,6 +1205,7 @@ function renderBlocker(st){
       ? `Active. Typing a porn word or opening an adult site in Chrome or any app sends you back to the home screen. You've rejected porn <b style="color:var(--txt)">${st.blocked||0}</b> time${st.blocked==1?'':'s'} so far 💪`
       : `Turn it on: tap the button → <b style="color:var(--txt)">Installed apps</b> (or Downloaded apps) → <b style="color:var(--txt)">Discipline porn blocker</b> → On. If Android says the setting is restricted: App info → ⋮ (top right) → <b style="color:var(--txt)">Allow restricted settings</b>, then try again.`}</div>
     ${st.blocker?'':'<button class="btn pri block" data-n="acc">Turn on blocker</button>'}
+    <div class="row between" style="margin-top:12px;align-items:center"><div class="small mut" style="line-height:1.5">▶️ <b style="color:var(--txt)">YouTube Shorts</b> → plays your video instead${st.shorts?` (${st.shorts}×)`:''}</div><button class="btn" data-lk="shorts">${st.shortsOn===false?'Turn on':'Turn off'}</button></div>
     <div class="small mut" style="margin-top:12px">Your own extra words / sites to block:</div>
     <div class="row" style="margin-top:6px"><input id="bwInput" placeholder="e.g. an app or site name" maxlength="40"><button class="btn" data-n="bwadd">Add</button></div>
     <div class="miles" style="margin-top:8px">${words.map((w,i)=>`<span class="mile">${esc(w)} <button class="del" data-bw="${i}">✕</button></span>`).join('')}</div>${dns}`;
@@ -1287,7 +1322,7 @@ function renderHack(){
     '</div>';
 }
 
-function renderAll(){ if(!state.settings) return; renderQuote(); renderToday(); renderWorkout(); renderBody(); renderStreak(); renderStats(); renderHack(); renderPlan(); renderTimer(); syncNative(); syncBlocker(); renderBlocker(); tryAskWeigh(); }
+function renderAll(){ if(!state.settings) return; renderQuote(); renderToday(); renderWorkout(); renderBody(); renderStreak(); renderStats(); renderHack(); renderPlan(); renderTimer(); syncNative(); syncBlocker(); renderBlocker(); renderLock(); tryAskWeigh(); }
 setInterval(()=>{
   if(timer && timer.running){ const n=Date.now(); timer.left-= (n-timer.last)/1000; timer.last=n; if(timer.left<=0) finishTimer(false); else renderTimer(); }
   renderStreakTick();
