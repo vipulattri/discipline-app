@@ -1312,7 +1312,7 @@ const saveLearn = () => persist('learn', learnS());
 function quizOf(k){ return state.quizzes && state.quizzes[k]; }
 function saveQuiz(k,q){ if(!state.quizzes) state.quizzes={}; state.quizzes[k]=q; persist('quiz-'+k, q); }
 function curMonthIdx(){ const t=dk(); let i=0; ROADMAP.forEach((m,j)=>{ if(m.start<=t) i=j; }); return i; }
-let quizBusy=false, quizErr='', rmOpen=null;
+let quizBusy=false, quizErr='', rmOpen=null, histAll=false;
 const inClaude = () => !!(window.claude && claude.use);
 async function getSample(){ try{ if(inClaude()) return await claude.use('sample'); }catch(e){} return null; }
 function renderLearn(){
@@ -1349,6 +1349,19 @@ function renderLearn(){
   h+=`</div>`;
   const qz=state.quizzes||{}, hist=Object.keys(qz).filter(d=>qz[d] && qz[d].done && qz[d].questions).sort().reverse().slice(0,10);
   if(hist.length) h+=`<div class="card"><h2>📈 Quiz scores</h2><ul class="list">${hist.map(d=>`<li><span style="flex:1">${esc(d)} · <span class="mut">${esc(String(qz[d].topic||'').slice(0,40))}</span></span><b>${qz[d].score}/${qz[d].questions.length}</b></li>`).join('')}</ul></div>`;
+  const tName={}; ROADMAP.forEach(m=>m.items.forEach(i=>tName[i[0]]=i[1]));
+  const byDay={};
+  Object.keys(L.logs).forEach(d=>{ if(L.logs[d]) (byDay[d]=byDay[d]||{t:[]}).log=L.logs[d]; });
+  Object.keys(L.done).forEach(id=>{ const ts=L.done[id]; if(typeof ts==='number' && tName[id]) (byDay[dk(new Date(ts))]=byDay[dk(new Date(ts))]||{t:[]}).t.push(tName[id]); });
+  Object.keys(qz).forEach(d=>{ if(qz[d] && qz[d].done && qz[d].questions) (byDay[d]=byDay[d]||{t:[]}).q=qz[d].score+'/'+qz[d].questions.length; });
+  const hDays=Object.keys(byDay).sort().reverse(), hShow=histAll?hDays:hDays.slice(0,7);
+  if(hDays.length) h+=`<div class="card"><div class="row between"><h2 style="margin:0">📒 Learning history</h2><span class="chip">${hDays.length} days</span></div>
+    <div class="small mut" style="margin:6px 0 10px">Saved on this phone. Use “Copy all” to keep a backup.</div>
+    <ul class="list">${hShow.map(d=>{ const x=byDay[d]; return `<li style="display:block;line-height:1.5"><b>${esc(d)}</b>${x.q?` · <span class="pos">quiz ${esc(x.q)}</span>`:''}
+      ${x.log?`<div>${esc(x.log)}</div>`:''}${x.t.length?`<div class="small mut">✅ ${x.t.map(esc).join(', ')}</div>`:''}</li>`; }).join('')}</ul>
+    <div class="row" style="margin-top:10px">${hDays.length>7?`<button class="btn" id="lnHistAll" style="flex:1">${histAll?'Show less':'Show all '+hDays.length}</button>`:''}
+    <button class="btn" id="lnHistCopy" style="flex:1">📋 Copy all</button></div></div>`;
+  window._lnHist = hDays.map(d=>{ const x=byDay[d]; return d+(x.q?' (quiz '+x.q+')':'')+(x.log?'\n  Learned: '+x.log:'')+(x.t.length?'\n  Topics done: '+x.t.join(', '):''); }).join('\n\n');
   h+=`<div class="sec">🗺️ Roadmap — tap a topic when you finish it</div>`;
   h+=ROADMAP.map((m,mi)=>{ const dn=m.items.filter(i=>L.done[i[0]]).length;
     return `<details class="card rm" data-mi="${mi}" ${rmOpen.has(mi)?'open':''}><summary><div class="row between"><div><div style="font-weight:800">${mi===ci?'📍 ':''}${esc(m.m)} — ${esc(m.title)}</div><div class="small mut">${esc(m.when)}</div></div><span class="chip ${dn===m.items.length?'on':''}">${dn}/${m.items.length}</span></div></summary>
@@ -1402,9 +1415,13 @@ Return only JSON: {"questions":[{"q":"...","code":"...","options":["...","...","
 }
 document.addEventListener('toggle', e=>{ const d=e.target; if(!d || !d.classList || !d.classList.contains('rm') || !rmOpen) return; const i=Number(d.dataset.mi); if(d.open) rmOpen.add(i); else rmOpen.delete(i); }, true);
 document.addEventListener('click', e=>{
+  if(e.target.closest('#lnHistAll')){ histAll=!histAll; renderLearn(); return; }
+  if(e.target.closest('#lnHistCopy')){ const txt='ARG learning history\n\n'+(window._lnHist||'');
+    const fb=()=>{ const t=document.createElement('textarea'); t.value=txt; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} t.remove(); toast(ok?'Copied ✓ — paste it in Notes or WhatsApp':'Could not copy'); };
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(()=>toast('Copied ✓ — paste it in Notes or WhatsApp'), fb); else fb(); return; }
   if(e.target.closest('#lnGen')) makeQuiz(false);
   if(e.target.closest('#lnRev')) makeQuiz(true);
-  if(e.target.closest('#lnSave')){ const n=$('#lnInput'), v=n?n.value.trim():''; if(v.length<3){ toast('Write what you learned today first'); return; } learnS().logs[dk()]=v; saveLearn(); toast('Saved ✓'); }
+  if(e.target.closest('#lnSave')){ const n=$('#lnInput'), v=n?n.value.trim():''; if(v.length<3){ toast('Write what you learned today first'); return; } learnS().logs[dk()]=v; saveLearn(); toast('Saved ✓'); renderLearn(); }
   const add=e.target.closest('[data-lnadd]');
   if(add){ const t=$('#lnInput'); if(t){ t.value=(t.value.trim()?t.value.trim()+', ':'')+add.dataset.lnadd; } }
   const rm=e.target.closest('[data-rm]');
