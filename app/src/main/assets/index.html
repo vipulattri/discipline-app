@@ -154,6 +154,22 @@ nav button{font-size:10.5px;padding:10px 2px 12px}
 .add-fab{width:100%;padding:15px;border-radius:14px;font-weight:800;font-size:16px;background:var(--acc);color:#04201c;margin-bottom:14px}
 select{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 .lbl{font-size:12px;color:var(--mut);font-weight:600;margin:4px 0 -4px}
+textarea{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;resize:vertical}
+.qz{padding:12px;border-radius:12px;background:var(--card2);margin-bottom:10px}
+.qz .qn{font-weight:700;font-size:14px;line-height:1.45}
+pre.code{margin:8px 0;padding:10px 12px;background:#0b1422;border:1px solid var(--line);border-radius:10px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre;color:#c9f5ec}
+.opts{display:grid;gap:6px;margin-top:8px}
+.opts button{text-align:left;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+.opts button b{color:var(--acc);margin-right:6px;font-family:Inter,sans-serif}
+.opts button.ok{border-color:var(--good);background:#0f2a1a;color:#86efac}
+.opts button.no{border-color:var(--bad);background:#2a1212;color:#fca5a5}
+.opts button:disabled{cursor:default}
+.expl{margin-top:8px;color:var(--mut);line-height:1.5}
+details.rm summary{list-style:none;cursor:pointer}
+details.rm summary::-webkit-details-marker{display:none}
+.rmi{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.rmi:last-child{border:0}
+.rmi.done{color:var(--mut);text-decoration:line-through}
 @media(min-width:760px){
   body{padding-bottom:0;padding-top:64px}
   nav{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}
@@ -168,6 +184,7 @@ select{font:inherit;color:var(--txt);background:var(--card2);border:1px solid va
 <nav><div class="in">
   <button data-v="today" class="on"><span>✅</span>Today</button>
   <button data-v="workout"><span>💪</span>Gym</button>
+  <button data-v="learn"><span>🧠</span>AI</button>
   <button data-v="body"><span>⚖️</span>Body</button>
   <button data-v="streak"><span>🔥</span>Streak</button>
   <button data-v="stats"><span>📊</span>Stats</button>
@@ -230,6 +247,9 @@ select{font:inherit;color:var(--txt);background:var(--card2);border:1px solid va
     <div class="seg" id="wDays"></div>
     <div id="wBody"></div>
   </section>
+
+  <!-- AI ROADMAP -->
+  <section class="view" id="v-learn"><div id="learnBody"></div></section>
 
   <!-- BODY -->
   <section class="view" id="v-body"><div id="bodyBody"></div></section>
@@ -319,7 +339,6 @@ select{font:inherit;color:var(--txt);background:var(--card2);border:1px solid va
 /* ---------- definitions ---------- */
 const TASKS = [
   {id:'walk',    g:'morning', icon:'🚶', name:'Morning walk',         min:30, time:'06:00', must:true, outside:true},
-  {id:'shampoo', g:'morning', icon:'🧼', name:'Shampoo (Mon, Wed, Fri)', min:10, time:'06:30', must:true, days:[1,3,5]},
   {id:'almond',  g:'morning', icon:'🌰', name:'5 soaked almonds',     min:1,  time:'06:40', must:true},
   {id:'gym',     g:'morning', icon:'🏋️', name:'Gym',                  min:65, time:'06:45', must:true, days:[1,2,3,4,5,6], open:'gym', outside:true},
   {id:'facewash',g:'morning', icon:'💧', name:'Face wash',            min:2,  time:'07:50', must:true},
@@ -329,16 +348,22 @@ const TASKS = [
   {id:'sun0',    g:'morning', icon:'🧴', name:'Sunscreen',            min:2,  time:'08:08', must:true},
   {id:'lip',     g:'morning', icon:'💋', name:'Lip cream',            min:1,  time:'08:10', must:true},
   {id:'looks',   g:'morning', icon:'✨', name:'Lookmaxxing exercises', min:15, time:'08:12', open:'looks'},
+  {id:'minox1',  g:'morning', icon:'💆', name:'Minoxidil (morning)',  min:3,  time:'08:50', must:true},
+  {id:'shampoo', g:'morning', icon:'🧼', name:'Shampoo (Mon, Wed, Sat)', min:10, time:'09:00', must:true, days:[1,3,6]},
   {id:'sun1',    g:'sun',     icon:'🧴', name:'Sunscreen reapply',    min:2,  time:'09:00'},
   {id:'sun2',    g:'sun',     icon:'🧴', name:'Sunscreen reapply',    min:2,  time:'12:00'},
   {id:'sun3',    g:'sun',     icon:'🧴', name:'Sunscreen reapply',    min:2,  time:'15:00'},
   {id:'sun4',    g:'sun',     icon:'🧴', name:'Sunscreen reapply',    min:2,  time:'18:00'},
   {id:'facewash2',g:'evening', icon:'💧', name:'Face wash (evening)',  min:3,  time:'19:30'},
-  {id:'derma',   g:'evening', icon:'🪡', name:'Dermaroller (Wed & Sun)', min:5, time:'19:31', days:[0,3]},
+  {id:'derma',   g:'evening', icon:'🪡', name:'Dermaroller (alternate Sunday)', min:5, time:'19:31', days:[0], alt:true},
   {id:'serum2',  g:'evening', icon:'💧', name:'Apply serum (night)',  min:2,  time:'19:33'},
-  {id:'study',   g:'evening', icon:'📚', name:'Personal study',       min:90, time:'19:30', end:'21:00'},
-  {id:'dinner',  g:'evening', icon:'🍽️', name:'Dinner',               min:30, time:'21:00', end:'21:30'},
-  {id:'free',    g:'evening', icon:'💻', name:'Freelancing work',     min:90, time:'21:30', end:'23:00'},
+  {id:'azelaic', g:'evening', icon:'🧪', name:'Azelaic acid',         min:2,  time:'19:36'},
+  {id:'minox2',  g:'evening', icon:'💆', name:'Minoxidil (evening)',  min:3,  time:'19:40'},
+  {id:'dinner',  g:'evening', icon:'🍽️', name:'Dinner',               min:30, time:'20:00', end:'20:30'},
+  {id:'study',   g:'evening', icon:'📚', name:'Personal study — AI roadmap', min:90, time:'20:30', end:'22:00', open:'learn'},
+  {id:'quiz',    g:'evening', icon:'🧠', name:'Daily AI quiz (10 questions)', min:15, time:'21:40', open:'learn'},
+  {id:'free',    g:'evening', icon:'💻', name:'Freelancing work',     min:60, time:'22:00', end:'23:00'},
+  {id:'tret',    g:'evening', icon:'🌙', name:'Tretinoin (Wed & Sat night)', min:2, time:'23:00', days:[3,6]},
   {id:'whey',    g:'diet',    icon:'🥛', name:'Whey shake — 1 scoop after gym', min:2, time:'07:48', days:[1,2,3,4,5,6]},
   {id:'curd',    g:'diet',    icon:'🥣', name:'Curd with lunch + extra dal',   min:2, time:'13:30'},
   {id:'snack',   g:'diet',    icon:'🫘', name:'Soya chunks / sprouts / chana', min:5, time:'17:00'},
@@ -349,24 +374,28 @@ const TASKS = [
   {id:'english', g:'evening', icon:'🗣️', name:'English speaking session with Claude', min:60, time:'21:00', end:'22:00', days:[0,6]},
 ];
 const REMINDERS = [
-  {t:'06:00', msg:'Good morning! Start your routine: walk → gym → face wash → ice roller → gua sha → serum → sunscreen → lip cream → lookmaxxing.'},
-  {t:'06:00', msg:'🧼 Shampoo day (Mon, Wed, Fri). Wash your hair after the walk.', days:[1,3,5]},
+  {t:'06:00', msg:'Good morning! Start your routine: walk → gym → face wash → ice roller → gua sha → serum → sunscreen → lip cream → lookmaxxing → minoxidil.'},
+  {t:'08:50', msg:'💆 Minoxidil time — apply it to your scalp.'},
+  {t:'09:00', msg:'🧼 Shampoo day (Mon, Wed, Sat) — wash your hair now.', days:[1,3,6]},
   {t:'09:00', msg:'🧴 Time to reapply sunscreen.'},
   {t:'12:00', msg:'🧴 Time to reapply sunscreen.'},
   {t:'15:00', msg:'🧴 Time to reapply sunscreen.'},
   {t:'18:00', msg:'🧴 Time to reapply sunscreen.'},
   {t:'07:48', msg:'🥛 Protein time — have your whey shake (1 scoop).', days:[1,2,3,4,5,6]},
   {t:'17:00', msg:'🫘 Protein snack — soya chunks, sprouts or roasted chana. Skip the junk.'},
-  {t:'19:30', msg:'💧 Wash your face and apply serum, then 📚 personal study (7:30–9:00 PM). Start the timer.'},
-  {t:'19:31', msg:'🪡 Dermaroller night: on your clean face roll gently (up-down, side-to-side, diagonal), then apply serum. Disinfect the roller after.', days:[0,3]},
-  {t:'21:00', msg:'🍽️ Dinner break (9:00–9:30 PM).'},
-  {t:'21:30', msg:'💻 Freelancing work starts now (9:30–11:00 PM). Start the timer.'},
+  {t:'19:30', msg:'💧 Evening skin & hair: face wash → serum → azelaic acid → minoxidil.'},
+  {t:'19:31', msg:'🪡 Dermaroller night (alternate Sunday): on your clean face roll gently (up-down, side-to-side, diagonal), then apply serum. Disinfect the roller after.', days:[0], alt:true},
+  {t:'20:00', msg:'🍽️ Dinner (8:00–8:30 PM).'},
+  {t:'20:30', msg:'📚 Personal study — today\'s AI roadmap topic (8:30–10:00 PM). Start the timer.'},
+  {t:'21:40', msg:'🧠 Write what you learned today in the AI tab and take your 10-question quiz.'},
+  {t:'22:00', msg:'💻 Freelancing work (10:00–11:00 PM). Start the timer.'},
+  {t:'23:00', msg:'🌙 Tretinoin night — a pea-sized amount on dry skin.', days:[3,6]},
   {t:'06:05', msg:'🫗 Drink your soaked chia-seed water now — fibre and hydration to start the day.'},
   {t:'06:40', msg:'🌰 Eat your 5 soaked almonds now — compulsory.'},
   {t:'16:00', msg:'🌻 Afternoon sunflower seeds — healthy fats and a protein nudge.'},
   {t:'23:10', msg:'🎃 Pumpkin seeds now — 20 minutes before sleep (magnesium + zinc help you rest).'},
   {t:'21:00', msg:'🗣️ English speaking session with Claude now (9–10 PM). Open Claude and speak out loud.', days:[0,6]},
-  {t:'23:00', msg:'✅ Day done. Mark your tasks and wind down — no phone in bed.'},
+  {t:'23:05', msg:'✅ Day done. Mark your tasks and wind down — no phone in bed.'},
 ];
 const MILES = [1,3,7,14,21,30,60,90,180,365];
 const DAY = 86400000;
@@ -418,11 +447,12 @@ async function init(){
   if(!db || !uid){ clearTimeout(to); useLocal(); return; }
   colRef = db.collection('data/users/'+uid);
   colRef.onSnapshot(snap=>{
-    const days={}; let settings=null, body=null;
+    const days={}, quizzes={}; let settings=null, body=null, learn=null;
     snap.docs.forEach(d=>{
       const v = JSON.parse(JSON.stringify(d.data()||{}));
       if(d.id==='settings') settings=v; else if(d.id.startsWith('day-')) days[d.id.slice(4)] = {done:v.done||{}};
       else if(d.id==='body') body=v;
+      else if(d.id==='learn') learn=v; else if(d.id.startsWith('quiz-')) quizzes[d.id.slice(5)] = v;
     });
     if(!snap.metadata.fromCache){
       clearTimeout(to);
@@ -431,20 +461,23 @@ async function init(){
         // first time on this account: carry over anything saved locally
         if(!settings){ settings = (state.settings && state.settings.streakStart) ? state.settings : defaultSettings(); state.settings=settings; saveSettings(); }
         if(!body && state.body && state.body.logs && state.body.logs.length){ body=state.body; persist('body', body); }
+        if(!learn && state.learn){ learn=state.learn; persist('learn', learn); }
       }
       setSync('☁️ Synced across devices', true);
     }
     if(settings){ settings.attempts=settings.attempts||[]; settings.custom=settings.custom||[]; state.settings=settings; }
-    if(mode==='cloud' || snap.docs.length){ state.days = days; if(body) state.body = body; }
+    if(mode==='cloud' || snap.docs.length){ state.days = days; state.quizzes = quizzes; if(body) state.body = body; if(learn) state.learn = learn; }
     renderAll();
   }, err=>{ clearTimeout(to); mode='loading'; useLocal('⚠️ Sync off — saving locally'); });
 }
 
 /* ---------- tasks ---------- */
+// Dermaroller runs every other Sunday, starting Sunday 20 Dec 2026
+function altSunday(d){ const ref=new Date(2026,11,20), x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const w=Math.round((x-ref)/(7*DAY)); return ((w%2)+2)%2===0; }
 function tasksFor(date){
   const wd = date.getDay();
   const custom = (state.settings&&state.settings.custom||[]).map(c=>({...c, g:'custom'}));
-  return TASKS.concat(custom).filter(t=>!t.days || t.days.includes(wd));
+  return TASKS.concat(custom).filter(t=>(!t.days || t.days.includes(wd)) && (!t.alt || altSunday(date)));
 }
 function isDone(k,id){ return !!(state.days[k] && state.days[k].done && state.days[k].done[id]); }
 function setDone(id, val){
@@ -486,7 +519,7 @@ function renderToday(){
   $('#nSun').textContent = nextSun ? (hm(nextSun.time)<=mins ? 'Now!' : fmt12(nextSun.time)) : 'All done ✓';
   const h=now.getHours();
   $('#hello').textContent = h<12?'Good morning':h<17?'Good afternoon':'Good evening';
-  $('#dateline').textContent = now.toLocaleDateString([], {weekday:'long', day:'numeric', month:'long'}) + ([1,3,5].includes(now.getDay())?' · 🧼 Shampoo day':'');
+  $('#dateline').textContent = now.toLocaleDateString([], {weekday:'long', day:'numeric', month:'long'}) + ([1,3,6].includes(now.getDay())?' · 🧼 Shampoo day':'');
 }
 
 /* ---------- today's gym (morning) ---------- */
@@ -926,7 +959,7 @@ document.addEventListener('click', e=>{
   if(wd){ wSel = wd.dataset.wd==='looks' ? 'looks' : Number(wd.dataset.wd); renderWorkout(); }
   if(ex){ const k=ex.dataset.ex, was=isDone(dk(),k); setDone(k,!was); }
   if(fin){ const id=fin.dataset.finish; if(!isDone(dk(),id)){ setDone(id,true); toast('Great work 💪'); } }
-  if(op){ wSel = op.dataset.open==='looks' ? 'looks' : new Date().getDay(); goTab('workout'); }
+  if(op){ if(op.dataset.open==='learn'){ goTab('learn'); return; } wSel = op.dataset.open==='looks' ? 'looks' : new Date().getDay(); goTab('workout'); }
 });
 
 /* ---------- body / weight ---------- */
@@ -1060,7 +1093,7 @@ function renderPG(st){
   let info;
   if(!st.loc) info='Allow location so the alarm can ring when you leave your PG.';
   else info=`Fixed to <b style="color:var(--txt)">CD Homes PG</b>, Sector 48, Gurugram. If you go more than ${st.radius} m away with a morning task pending, the alarm rings.`+(st.lastDist>=0?` You're about ${Math.round(st.lastDist)} m from it now.`:'');
-  info+=`<br>Checked: almonds, face wash, ice roller, gua sha, serum, sunscreen, lip cream, lookmaxxing${[1,3,5].includes(new Date().getDay())?', shampoo':''} — each one once its time has come. Walk and gym don't count since you do them outside.`;
+  info+=`<br>Checked: almonds, face wash, ice roller, gua sha, serum, sunscreen, lip cream, lookmaxxing, minoxidil${[1,3,6].includes(new Date().getDay())?', shampoo':''} — each one once its time has come. Walk and gym don't count since you do them outside.`;
   c.innerHTML=`<div class="row between"><h2 style="margin:0">📍 CD Homes PG</h2><span class="chip ${st.watching?'on':''}">${st.watching?'● Watching':'○ Off'}</span></div>
     <div class="small mut" style="margin:8px 0 10px;line-height:1.5">${info}${st.loc&&!st.bg?'<br><span style="color:var(--warn)">Tip: allow location “all the time” so it keeps working when the app is closed.</span>':''}${!st.notif?'<br><span style="color:var(--warn)">Notifications are off — turn them on so you see the alarm.</span>':''}</div>
     <div class="row" style="flex-wrap:wrap">
@@ -1246,6 +1279,152 @@ document.addEventListener('click', e=>{
   if(x){ state.settings.blockWords=(state.settings.blockWords||[]).filter((_,i)=>i!=x.dataset.bw); saveSettings(); renderAll(); }
 });
 
+/* ---------- AI engineer roadmap + daily AI quiz ---------- */
+const ROADMAP = [
+ {m:'Month 1', when:'15 Dec – 14 Jan', start:'2026-12-15', title:'Python core + SQL', items:[
+  ['p1','Variables, data types & operators'],['p2','if / else, for & while loops'],['p3','Lists, tuples, sets, dicts & comprehensions'],
+  ['p4','Functions, *args / **kwargs, lambda & scope'],['p5','OOP: classes, inheritance, dunder methods'],['p6','Exceptions, files, JSON, modules & venv'],
+  ['p7','SQL: SELECT, WHERE, GROUP BY, JOINs'],['p8','Git & GitHub basics']], tip:'Do 1–2 LeetCode easy problems a day to make Python automatic.'},
+ {m:'Month 2', when:'15 Jan – 14 Feb', start:'2027-01-15', title:'Data + ML basics', items:[
+  ['n1','NumPy arrays & operations'],['n2','Pandas: DataFrames, filtering, groupby, merge'],['n3','Data cleaning & missing values'],
+  ['n4','Matplotlib / Seaborn charts'],['n5','Statistics: mean, std, distributions, correlation'],['n6','SQL: subqueries & window functions'],
+  ['n7','scikit-learn: regression & classification'],['n8','Train/test split, metrics & overfitting']], tip:'Skip heavy maths and deep-learning theory — you only need the ideas.'},
+ {m:'Month 3', when:'15 Feb – 14 Mar', start:'2027-02-15', title:'LLM fundamentals', items:[
+  ['l1','How LLMs work: tokens, context window, temperature'],['l2','Calling Claude / OpenAI APIs from Python'],['l3','Prompt engineering patterns'],
+  ['l4','Structured outputs (JSON) & validation'],['l5','Streaming, retries & rate limits'],['l6','Embeddings — what they are and how to use them'],
+  ['l7','Mini project: CLI chatbot with memory']]},
+ {m:'Month 4', when:'15 Mar – 14 Apr', start:'2027-03-15', title:'RAG + vector databases', items:[
+  ['r1','Chunking documents (PDF, text)'],['r2','Vector DBs: Chroma / pgvector'],['r3','Retrieval, top-k & re-ranking'],
+  ['r4','Building a RAG pipeline end to end'],['r5','Evaluating RAG answers'],['r6','Project 1: Document Q&A chatbot on GitHub']], tip:'Project 1 goes on your resume — write a clear README with screenshots.'},
+ {m:'Month 5', when:'15 Apr – 14 May', start:'2027-04-15', title:'AI agents', items:[
+  ['a1','Tool / function calling'],['a2','Agent loops & state'],['a3','LangGraph basics'],
+  ['a4','MCP — connecting tools to AI'],['a5','Guardrails, evals & cost control'],['a6','Project 2: AI agent for Zoho CRM']], tip:'Project 2 is your edge: very few candidates can show an agent working on a real CRM.'},
+ {m:'Month 6', when:'15 May – 14 Jun', start:'2027-05-15', title:'Backend + deployment', items:[
+  ['d1','FastAPI: routes & Pydantic models'],['d2','Auth (API keys, JWT) & secrets'],['d3','PostgreSQL with SQLAlchemy'],
+  ['d4','Docker basics'],['d5','Deploy to Render / AWS'],['d6','Logging & monitoring'],['d7','Project 3: full AI app deployed live']]},
+ {m:'Month 7', when:'15 Jun – 14 Jul', start:'2027-06-15', title:'Portfolio + job hunt', items:[
+  ['j1','Polish GitHub READMEs with demos'],['j2','Resume: AI projects + Zoho integration work'],['j3','LinkedIn: post each project'],
+  ['j4','Interview prep: Python & SQL questions'],['j5','Explain RAG & agents clearly (mock interviews)'],['j6','Apply to 10+ AI roles every week']], tip:'Target: GenAI developer, AI engineer, AI automation engineer.'},
+];
+const QUIZ_WEB = 'https://claude.ai/artifact/Rr5D5FQ4sXkUwf515G9nSK';
+function learnS(){ if(!state.learn) state.learn={done:{},logs:{}}; state.learn.done=state.learn.done||{}; state.learn.logs=state.learn.logs||{}; return state.learn; }
+const saveLearn = () => persist('learn', learnS());
+function quizOf(k){ return state.quizzes && state.quizzes[k]; }
+function saveQuiz(k,q){ if(!state.quizzes) state.quizzes={}; state.quizzes[k]=q; persist('quiz-'+k, q); }
+function curMonthIdx(){ const t=dk(); let i=0; ROADMAP.forEach((m,j)=>{ if(m.start<=t) i=j; }); return i; }
+let quizBusy=false, quizErr='', rmOpen=null;
+const inClaude = () => !!(window.claude && claude.use);
+async function getSample(){ try{ if(inClaude()) return await claude.use('sample'); }catch(e){} return null; }
+function renderLearn(){
+  const el=$('#learnBody'); if(!el || !state.settings) return;
+  const L=learnS(), k=dk(), ci=curMonthIdx(), cm=ROADMAP[ci], all=ROADMAP.flatMap(m=>m.items), doneN=all.filter(i=>L.done[i[0]]).length;
+  const prevIn=$('#lnInput'), typed=prevIn?prevIn.value:null, hadFocus=prevIn && document.activeElement===prevIn;
+  if(rmOpen===null) rmOpen=new Set([ci]);
+  const Q=quizOf(k);
+  let h=`<div class="card" style="border-left:4px solid #f97316">
+    <div class="row between"><div style="font-weight:800">🚀 AI Engineer in 7 months</div><span class="chip on">${doneN}/${all.length} topics</span></div>
+    <div class="prog" style="margin:10px 0 6px"><i style="width:${Math.round(doneN*100/all.length)}%"></i></div>
+    <div class="small mut" style="line-height:1.5">Now: <b style="color:var(--txt)">${esc(cm.m)} — ${esc(cm.title)}</b> (${esc(cm.when)}). Goal: switch by June–July 2027 as a GenAI developer / junior AI engineer.</div></div>`;
+  h+=`<div class="card"><h2>🧠 Today's AI quiz <span class="badge g">10 questions</span></h2>`;
+  if(!Q || !Q.questions){
+    h+=`<div class="small mut" style="margin-bottom:8px;line-height:1.5">Write what you learned today. Claude makes 10 questions on it — mostly “what does this code print?”.</div>
+      <textarea id="lnInput" rows="3" maxlength="400" placeholder="e.g. I did while loops, break and continue">${esc(typed!==null?typed:(L.logs[k]||''))}</textarea>
+      <div class="picks" style="margin:8px 0 10px">${cm.items.map(i=>`<button data-lnadd="${esc(i[1])}">+ ${esc(i[1])}</button>`).join('')}</div>
+      ${quizErr?`<div class="small" style="color:var(--bad);margin-bottom:8px">${esc(quizErr)}</div>`:''}
+      ${inClaude()?`<div class="row"><button class="btn pri" id="lnGen" style="flex:1" ${quizBusy?'disabled':''}>${quizBusy?'⏳ Making your questions…':'✨ Make my 10 questions'}</button>
+      <button class="btn" id="lnRev" ${quizBusy?'disabled':''} title="Questions on everything you have learned so far">🔁 Revision</button></div>`
+      :`<button class="btn pri block" id="lnSave">💾 Save today's learning</button>
+      <a class="btn block" href="${QUIZ_WEB}" target="_blank" style="display:block;text-align:center;margin-top:8px;text-decoration:none">✨ Take the AI quiz in Claude ↗</a>
+      <div class="small mut" style="margin-top:8px;line-height:1.5">The phone app can't talk to Claude directly, so the quiz opens your ARG page in Claude (AI tab).</div>`}`;
+  } else {
+    const qs=Q.questions, picks=Q.picks||{}, answered=qs.filter((q,i)=>picks[i]!==undefined).length, right=qs.filter((q,i)=>picks[i]===q.answer).length;
+    h+=`<div class="small mut" style="margin-bottom:10px;line-height:1.5">On: <b style="color:var(--txt)">${esc(Q.topic||'')}</b> · ${answered}/${qs.length} answered · <b class="pos">${right} correct</b></div>`;
+    h+=qs.map((q,i)=>{ const p=picks[i], got=p!==undefined;
+      return `<div class="qz"><div class="qn">Q${i+1}. ${esc(q.q)}</div>${q.code?`<pre class="code">${esc(q.code)}</pre>`:''}
+        <div class="opts">${q.options.map((o,j)=>`<button data-qa="${i}:${j}" class="${got?(j===q.answer?'ok':(j===p?'no':'')):''}" ${got?'disabled':''}><b>${'ABCD'[j]}</b>${esc(o)}</button>`).join('')}</div>
+        ${got?`<div class="small expl">${p===q.answer?'✅ Correct. ':'❌ Answer: '+'ABCD'[q.answer]+'. '}${esc(q.explain||'')}</div>`:''}</div>`; }).join('');
+    if(answered===qs.length) h+=`<div class="card" style="text-align:center;background:var(--card2);margin:10px 0 0"><div class="big">${right} / ${qs.length}</div><div class="small mut" style="margin-top:4px">${right>=8?'Excellent — you know this well 🔥':right>=5?'Good. Revise the ones you missed tomorrow.':'Go through this topic again before moving on.'}</div></div>`;
+    h+=`<button class="btn block" id="lnNew" style="margin-top:12px">↻ New quiz for today</button>`;
+  }
+  h+=`</div>`;
+  const qz=state.quizzes||{}, hist=Object.keys(qz).filter(d=>qz[d] && qz[d].done && qz[d].questions).sort().reverse().slice(0,10);
+  if(hist.length) h+=`<div class="card"><h2>📈 Quiz scores</h2><ul class="list">${hist.map(d=>`<li><span style="flex:1">${esc(d)} · <span class="mut">${esc(String(qz[d].topic||'').slice(0,40))}</span></span><b>${qz[d].score}/${qz[d].questions.length}</b></li>`).join('')}</ul></div>`;
+  h+=`<div class="sec">🗺️ Roadmap — tap a topic when you finish it</div>`;
+  h+=ROADMAP.map((m,mi)=>{ const dn=m.items.filter(i=>L.done[i[0]]).length;
+    return `<details class="card rm" data-mi="${mi}" ${rmOpen.has(mi)?'open':''}><summary><div class="row between"><div><div style="font-weight:800">${mi===ci?'📍 ':''}${esc(m.m)} — ${esc(m.title)}</div><div class="small mut">${esc(m.when)}</div></div><span class="chip ${dn===m.items.length?'on':''}">${dn}/${m.items.length}</span></div></summary>
+      <div style="margin-top:10px">${m.items.map(i=>`<button class="rmi ${L.done[i[0]]?'done':''}" data-rm="${i[0]}"><span>${L.done[i[0]]?'✅':'⬜'}</span>${esc(i[1])}</button>`).join('')}</div>
+      ${m.tip?`<div class="small mut" style="margin-top:8px;line-height:1.5">💡 ${esc(m.tip)}</div>`:''}</details>`; }).join('');
+  el.innerHTML=h;
+  if(hadFocus){ const n=$('#lnInput'); if(n){ n.focus(); n.selectionStart=n.selectionEnd=n.value.length; } }
+}
+function cleanQs(r){
+  const arr = Array.isArray(r) ? r : (r && r.questions) || [];
+  return arr.filter(q=>q && typeof q.q==='string' && Array.isArray(q.options) && q.options.length===4 && Number.isInteger(q.answer) && q.answer>=0 && q.answer<4)
+    .map(q=>({q:String(q.q).slice(0,400), code:q.code?String(q.code).slice(0,1500):'', options:q.options.map(o=>String(o).slice(0,200)), answer:q.answer, explain:String(q.explain||'').slice(0,500)}));
+}
+async function makeQuiz(revision){
+  if(quizBusy) return;
+  const L=learnS(), k=dk(); let topic='';
+  if(revision){
+    const doneT=ROADMAP.flatMap(m=>m.items).filter(i=>L.done[i[0]]).map(i=>i[1]);
+    const logs=Object.keys(L.logs).sort().reverse().slice(0,14).map(d=>L.logs[d]).filter(Boolean);
+    topic=[...new Set(doneT.concat(logs))].join('; ');
+    if(!topic){ toast('Tick roadmap topics or log what you learned first'); return; }
+    topic='Revision of everything so far: '+topic;
+  } else {
+    const n=$('#lnInput'); topic=n ? n.value.trim() : '';
+    if(topic.length<3){ toast('Write what you learned today first'); return; }
+    L.logs[k]=topic; saveLearn();
+  }
+  const sample=await getSample();
+  if(!sample){ quizErr='AI quizzes work when ARG is opened inside Claude (claude.ai or the Claude app).'; renderLearn(); return; }
+  quizBusy=true; quizErr=''; renderLearn();
+  const prompt=`You write practice quizzes for a software developer who is learning Python, data science and AI engineering (goal: junior AI engineer).
+What he studied: "${topic.slice(0,1200)}"
+
+Write exactly 10 multiple-choice questions on this.
+- At least 7 must be "What is the output of this code?" questions with a short, complete Python snippet (3 to 12 lines) in "code". If the topic is not Python (for example SQL, Git or AI concepts), use that kind of code, or a concept question with "code" set to "".
+- Mix easy, medium and tricky questions (edge cases and common beginner mistakes).
+- Exactly 4 options, exactly one correct. For output questions, trace the code step by step and make sure the correct option is exactly what the program prints. If it prints several lines, write them separated by a space and say so in the question.
+- Put the correct option at a random position.
+- "explain": 1 or 2 short sentences on why the answer is right.
+Return only JSON: {"questions":[{"q":"...","code":"...","options":["...","...","...","..."],"answer":0,"explain":"..."}]} where "answer" is the 0-based index of the correct option.`;
+  try{
+    const r=await sample.json(prompt, {modelTier:'default'});
+    const qs=cleanQs(r);
+    if(qs.length<5) throw {code:'bad'};
+    saveQuiz(k, {topic:topic.slice(0,300), questions:qs.slice(0,10), picks:{}, done:false, score:0, ts:Date.now()});
+    toast('Your quiz is ready 🧠');
+  }catch(e){
+    quizErr = e && e.code==='rate_limited' ? 'Too many requests right now. Try again in a minute.' : e && e.code==='not_granted' ? 'AI access was not allowed, so the quiz could not be made.' : 'Could not make the quiz. Please try again.';
+  }
+  quizBusy=false; renderLearn();
+}
+document.addEventListener('toggle', e=>{ const d=e.target; if(!d || !d.classList || !d.classList.contains('rm') || !rmOpen) return; const i=Number(d.dataset.mi); if(d.open) rmOpen.add(i); else rmOpen.delete(i); }, true);
+document.addEventListener('click', e=>{
+  if(e.target.closest('#lnGen')) makeQuiz(false);
+  if(e.target.closest('#lnRev')) makeQuiz(true);
+  if(e.target.closest('#lnSave')){ const n=$('#lnInput'), v=n?n.value.trim():''; if(v.length<3){ toast('Write what you learned today first'); return; } learnS().logs[dk()]=v; saveLearn(); toast('Saved ✓'); }
+  const add=e.target.closest('[data-lnadd]');
+  if(add){ const t=$('#lnInput'); if(t){ t.value=(t.value.trim()?t.value.trim()+', ':'')+add.dataset.lnadd; } }
+  const rm=e.target.closest('[data-rm]');
+  if(rm){ const L=learnS(), id=rm.dataset.rm; if(L.done[id]) delete L.done[id]; else { L.done[id]=Date.now(); toast('Topic done ✓'); } saveLearn(); renderLearn(); }
+  if(e.target.closest('#lnNew')){ showModal(`<h3>Start a new quiz for today?</h3><p class="mut">Today's current questions will be replaced.</p><div class="acts"><button class="btn" data-m="no">Cancel</button><button class="btn pri" data-m="yes">New quiz</button></div>`,
+    {yes:()=>{ saveQuiz(dk(), {topic:'', questions:null, done:false}); renderLearn(); }}); }
+  const qa=e.target.closest('[data-qa]');
+  if(qa){
+    const [i,j]=qa.dataset.qa.split(':').map(Number), k=dk(), Q=quizOf(k);
+    if(!Q || !Q.questions) return;
+    Q.picks=Q.picks||{}; if(Q.picks[i]!==undefined) return;
+    Q.picks[i]=j;
+    Q.score=Q.questions.filter((q,x)=>Q.picks[x]===q.answer).length;
+    const n=Q.questions.filter((q,x)=>Q.picks[x]!==undefined).length;
+    if(n===Q.questions.length && !Q.done){ Q.done=true; toast('Quiz done: '+Q.score+'/'+Q.questions.length); }
+    saveQuiz(k, Q);
+    if(Q.done && !isDone(k,'quiz')) setDone('quiz', true); else renderLearn();
+  }
+});
+
 /* ---------- reminders ---------- */
 const fired = new Set(); try{ JSON.parse(sessionStorage.getItem('fired')||'[]').forEach(x=>fired.add(x)); }catch(e){}
 function checkReminders(){
@@ -1253,6 +1432,7 @@ function checkReminders(){
   const now=new Date(), k=dk(now), cur=pad(now.getHours())+':'+pad(now.getMinutes());
   REMINDERS.forEach((r,i)=>{
     if(r.days && !r.days.includes(now.getDay())) return;
+    if(r.alt && !altSunday(now)) return;
     const id=k+'#'+i;
     if(r.t===cur && !fired.has(id)){
       fired.add(id); try{ sessionStorage.setItem('fired',JSON.stringify([...fired])); }catch(e){}
@@ -1322,7 +1502,7 @@ function renderHack(){
     '</div>';
 }
 
-function renderAll(){ if(!state.settings) return; renderQuote(); renderToday(); renderWorkout(); renderBody(); renderStreak(); renderStats(); renderHack(); renderPlan(); renderTimer(); syncNative(); syncBlocker(); renderBlocker(); renderLock(); tryAskWeigh(); }
+function renderAll(){ if(!state.settings) return; renderQuote(); renderToday(); renderWorkout(); renderBody(); renderStreak(); renderStats(); renderHack(); renderPlan(); renderLearn(); renderTimer(); syncNative(); syncBlocker(); renderBlocker(); renderLock(); tryAskWeigh(); }
 setInterval(()=>{
   if(timer && timer.running){ const n=Date.now(); timer.left-= (n-timer.last)/1000; timer.last=n; if(timer.left<=0) finishTimer(false); else renderTimer(); }
   renderStreakTick();
